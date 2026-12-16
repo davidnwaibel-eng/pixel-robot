@@ -1,0 +1,12 @@
+{
+  "name": "pixel-robot",
+  "description": "Pixel, der kleine Desktop-Roboter",
+  "owner": { "name": "Pixel Robot" },
+  "plugins": [
+    {
+      "name": "pixel-robot",
+      "source": "./",
+      "description": "Ein kleiner Roboter für den Windows-Desktop: hört zu, spricht, sieht den Bildschirm und drückt auf Wunsch Tasten."
+    }
+  ]
+}

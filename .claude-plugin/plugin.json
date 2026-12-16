@@ -1,0 +1,8 @@
+{
+  "name": "pixel-robot",
+  "displayName": "Pixel Robot",
+  "version": "1.0.0",
+  "description": "Ein kleiner Roboter für den Windows-Desktop: hört zu, spricht, sieht den Bildschirm und drückt auf Wunsch Tasten.",
+  "license": "MIT",
+  "keywords": ["windows", "desktop", "voice", "mascot", "german"]
+}
