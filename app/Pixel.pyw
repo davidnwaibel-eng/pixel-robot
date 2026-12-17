@@ -23,6 +23,7 @@ import tempfile
 import threading
 import time
 import tkinter as tk
+import traceback
 import urllib.request
 import uuid
 from tkinter import font as tkfont, simpledialog
@@ -2753,6 +2754,11 @@ if __name__ == "__main__":
         self_test()
     elif only := claim_only_instance():
         ctypes.windll.user32.SetProcessDPIAware()  # sonst unscharf bei Skalierung
-        bot = Bot()
-        threading.Thread(target=wait_for_second_start, args=(bot.replies, only), daemon=True).start()
-        bot.root.mainloop()
+        try:
+            bot = Bot()
+            threading.Thread(target=wait_for_second_start, args=(bot.replies, only), daemon=True).start()
+            bot.root.mainloop()
+        except Exception as error:  # pythonw hat kein Fenster, sonst ginge er ohne ein Wort aus
+            (VOICE / "fehler.txt").write_text(traceback.format_exc(), "utf-8")
+            ctypes.windll.user32.MessageBoxW(None, f"Pixel ist ausgegangen:\n{error!r}\n\nMehr steht in {VOICE / 'fehler.txt'}", "Pixel", 0x10)
+            sys.exit(1)

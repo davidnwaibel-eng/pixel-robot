@@ -31,7 +31,7 @@ Pixel ist ein privates Projekt. Es stammt nicht von Anthropic und wird nicht von
 Du brauchst Windows 10 oder 11, mindestens 8 GB Arbeitsspeicher (besser 16) und etwa 10 GB Platz.
 
 1. Klick oben auf dieser Seite auf **Code** und dann auf **Download ZIP**.
-2. Rechtsklick auf die ZIP-Datei, **Alle extrahieren**.
+2. Rechtsklick auf die ZIP-Datei, **Alle extrahieren**. Das ist wichtig: Direkt in der ZIP-Datei funktioniert der Installer nicht.
 3. Doppelklick auf **Gratis installieren.cmd** und **J** drücken. Warnt Windows vor einer unbekannten Datei, liegt das daran, dass sie nicht signiert ist. Du kannst sie vorher mit dem Editor öffnen und lesen.
 
 Das Laden dauert je nach Internet eine Weile. Danach startet Pixel, und auf dem Desktop liegt sein Symbol. Die erste Antwort nach dem Start dauert am längsten.
