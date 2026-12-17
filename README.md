@@ -8,6 +8,7 @@ Pixel ist ein privates Projekt. Es stammt nicht von Anthropic und wird nicht von
 
 ## Bevor du ihn installierst
 
+- **Sieh zuerst nach, ob dein PC Pixel zulässt:** Windows-Sicherheit → App- & Browsersteuerung → Intelligente App-Steuerung (Smart App Control). Steht sie auf **Ein**, wird Pixel wahrscheinlich blockiert, weil er nicht signiert ist. Einzelne Ausnahmen gibt es dort nicht. Schalte den Schutz nicht extra für Pixel aus, sondern nimm einen anderen PC.
 - **Pixel handelt ohne Nachfrage.** Sagst du ihm, er soll etwas tun, drückt er Tasten, klickt und öffnet Programme sofort. Er kann sich dabei irren. Nutze ihn nicht, wenn Wichtiges offen ist, das nicht gespeichert ist.
 - **Er erkennt deine Stimme nicht.** Ist das Mikrofon an, kann ihm jeder im Raum etwas sagen, auch ein Video.
 - **Stoppen:** Esc drücken, auf ihn klicken oder „Stopp“ sagen. Strg+Alt+N schaltet ihn aus und wieder an.
@@ -90,6 +91,7 @@ Klick auf Pixel öffnet den Chat, Rechtsklick das Menü mit Stimme, Zuhören, Zu
 - **Er antwortet mit Claude nicht:** Öffne den Chat. Steht dort „Verbinden“, klick darauf und melde dich bei Claude an, oder gib per Rechtsklick auf Pixel einen API-Schlüssel ein.
 - **Er hört oder sieht nichts:** Erlaube in den Windows-Einstellungen unter Datenschutz Desktop-Apps den Zugriff auf Mikrofon oder Kamera.
 - **Er tippt in ein Programm nicht:** Läuft es mit Administratorrechten, lässt Windows das nicht zu.
+- **Windows blockiert die Datei:** Nennt die Meldung die Intelligente App-Steuerung, läuft Pixel auf diesem PC nicht, siehe oben. Nennt dein Virenschutz einen Virennamen, öffne die Datei nicht und melde den Namen hier unter „Issues“.
 - **Die Einrichtung brach ab:** Starte `/pixel-robot:setup` oder „Gratis installieren.cmd“ nochmal.
 
 ## Entfernen
