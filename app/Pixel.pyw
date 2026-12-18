@@ -150,6 +150,7 @@ WATCH_MODEL = "sonnet"  # beim Zusehen kommen viele Bilder; Haiku deutet Handsch
 FACE = VOICE / "gesicht.npy"        # Zahlencode des eingelernten Gesichts
 FACE_ON = VOICE / "gesicht_an"      # liegt da, solange "Nur bei mir erscheinen" an ist
 CHATS = VOICE / "chats.json"        # alle Gespräche, das zuletzt benutzte zuerst
+LONG_CHAT = 50_000  # Tokens; darüber fängt Claude frisch an, denn jede Frage schickt den ganzen Verlauf samt Bildern mit
 LOST = "Dieses Gespräch kennt Claude nicht mehr."
 WATCH_SECONDS = 2   # so oft wird lokal verglichen
 LOOK_PAUSE = 8      # Mindestabstand zwischen zwei Bildern an Claude
@@ -276,6 +277,7 @@ class Claude:
 
     def __init__(self):
         self.process = self.session = None
+        self.size = 0  # Tokens, die Claude bei der letzten Anfrage gelesen hat
         self.lock = threading.Lock()
 
     def connect(self, session, keep=True):
@@ -294,7 +296,7 @@ class Claude:
             cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8",
             errors="replace", env=claude_env(), cwd=VOICE,  # Claude findet Gespräche nur im selben Ordner wieder
             creationflags=subprocess.CREATE_NO_WINDOW)
-        self.session = session
+        self.session, self.size = session, 0
 
     def warm(self, session):
         """Schon verbinden, bevor die nächste Frage kommt."""
@@ -337,6 +339,8 @@ class Claude:
                 if data.get("type") == "stream_event":
                     if data["event"].get("type") == "message_start":  # nach einem Werkzeug kommt ein neuer Text
                         text = ""
+                        usage = data["event"].get("message", {}).get("usage", {})
+                        self.size = sum(usage.get(k) or 0 for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
                     text += data["event"].get("delta", {}).get("text", "")
                     if on_text:
                         on_text(text)
@@ -456,11 +460,12 @@ def speakable(text, start):
 
 
 def ask_in_chat(prompt, chat, screen, on_text):
-    """Claude löscht alte Gespräche nach einiger Zeit; dann geht es mit den letzten Nachrichten weiter."""
-    answer = ask_about_screen(prompt, chat["session"], screen, on_text)
-    if answer[0] != LOST:
-        return answer
+    """Nach shorten(), oder wenn Claude das Gespräch gelöscht hat, geht es mit den letzten Nachrichten weiter."""
     earlier = "\n".join(f"{who}: {text}" for who, text in chat["messages"][-21:-1])
+    if chat["session"] or not earlier:
+        answer = ask_about_screen(prompt, chat["session"], screen, on_text)
+        if answer[0] != LOST:
+            return answer
     return ask_about_screen(f"(Bisheriges Gespräch:)\n{earlier}\n\n(Neue Nachricht:)\n{prompt}", None, screen, on_text)
 
 
@@ -1434,6 +1439,8 @@ class Bot:
                 self.draw_strokes(*drawing[:2])
             else:
                 self.show_spoken(say)
+            if session and not self.busy:  # nie mitten in einer Aufgabe
+                self.shorten()
         self.check_bubble()
         self.check_listener()
         self.check_game()
@@ -2486,6 +2493,14 @@ class Bot:
         self.chats = [chat] + [c for c in self.chats if c is not chat]
         save_chats(self.chats)
 
+    def shorten(self):
+        """Spart Nutzungslimit: die nächste Frage nimmt nur die letzten Nachrichten als Text mit."""
+        if LINE.size > LONG_CHAT:
+            self.talk.setdefault("old", []).append(self.talk["session"])  # delete_chat() löscht auch diese Aufzeichnungen
+            self.talk["session"] = None
+            save_chats(self.chats)
+            LINE.warm(None)
+
     def new_chat(self, _=None):
         self.open_chat(empty_chat())
 
@@ -2568,9 +2583,10 @@ class Bot:
         save_chats(self.chats)
         if chat is self.talk:  # sonst schreibt Claude die Aufzeichnung womöglich weiter
             LINE.close()
-        if re.fullmatch(r"[0-9a-f-]{36}", chat["session"] or ""):  # auch Claudes eigene Aufzeichnung davon
-            for file in (Path.home() / ".claude/projects").glob(f"*/{chat['session']}.jsonl"):
-                file.unlink(missing_ok=True)
+        for session in [chat["session"], *chat.get("old", [])]:  # auch Claudes eigene Aufzeichnungen davon
+            if re.fullmatch(r"[0-9a-f-]{36}", session or ""):
+                for file in (Path.home() / ".claude/projects").glob(f"*/{session}.jsonl"):
+                    file.unlink(missing_ok=True)
         if chat is self.talk:
             self.talk, self.remarks, self.notes = empty_chat(), [], []
             LINE.warm(None)
@@ -2682,7 +2698,29 @@ def test_free():
             server.shutdown()
 
 
+def test_shorten():
+    global ask_about_screen, save_chats
+    before, asked = (ask_about_screen, save_chats, LINE.size, LINE.warm), []
+    ask_about_screen = lambda prompt, session, screen, on_text: asked.append((prompt, session)) or ("ok", "neu", [], None)
+    save_chats = LINE.warm = lambda _: None
+    try:
+        bot = type("Bot", (), {"chats": [], "talk": {"session": "alt", "messages": [["Nutzer", "Ich mag Rot"], ["Pixel", "Gut"], ["Nutzer", "Und?"]]}})
+        LINE.size = LONG_CHAT
+        Bot.shorten(bot)
+        ask_in_chat("Und?", bot.talk, None, None)
+        LINE.size = LONG_CHAT + 1
+        Bot.shorten(bot)
+        ask_in_chat("Und?", bot.talk, None, None)
+        ask_in_chat("Hi", {"session": None, "messages": [["Nutzer", "Hi"]]}, None, None)
+        assert bot.talk["old"] == ["alt"] and asked[0] == ("Und?", "alt") and asked[2] == ("Hi", None)
+        assert asked[1][1] is None and "Ich mag Rot" in asked[1][0] and asked[1][0].count("Und?") == 1
+    finally:
+        ask_about_screen, save_chats, LINE.size = before[:3]
+        del LINE.warm
+
+
 def self_test():
+    test_shorten()
     assert parse_reply(json.dumps({"is_error": True, "result": "You've hit your 5-hour limit · resets 11:20pm (Europe/Zurich)"})) == (
         "Dein Claude-Limit ist aufgebraucht, neu ab 11:20pm.", None)
     assert music_wish("Los!<musik>spotify:track:4cOdK2wGLETKBW3PvgPWqT</musik>") and music_wish("<musik>nächstes</musik>") == "naechstes"
